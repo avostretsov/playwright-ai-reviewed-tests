@@ -1,16 +1,20 @@
 name: Update Linux snapshots
 
-# Run manually (Actions tab → "Update Linux snapshots" → Run workflow) after an intended UI change.
+# Run after an intended UI change, either:
+#   - manually: Actions tab → "Update Linux snapshots" → Run workflow (works once this file is on main), or
+#   - by pushing a commit whose message contains [update-snapshots] (works on any branch).
 # It regenerates *-linux.png baselines and commits them to the branch it ran on.
 # Review the image diff in that commit before merging, just like any code change.
 on:
   workflow_dispatch:
+  push:
 
 permissions:
   contents: write
 
 jobs:
   update:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[update-snapshots]')
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
