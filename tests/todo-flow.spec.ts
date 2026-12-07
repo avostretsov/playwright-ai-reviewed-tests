@@ -1,38 +1,30 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, TODO_URL } from './fixtures/todo';
 
-test.describe('TodoMVC end-to-end flow', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('https://demo.playwright.dev/todomvc');
-  });
+test('add, complete and filter todos with correct item count', async ({ todoPage, page }) => {
+  await todoPage.addTodos('Buy milk', 'Write tests', 'Review PR');
 
-  test('add, complete and filter todos with correct item count', async ({ page }) => {
-    const newTodo = page.getByRole('textbox', { name: 'What needs to be done?' });
+  await expect(todoPage.titles).toHaveText(['Buy milk', 'Write tests', 'Review PR']);
+  await expect(todoPage.count).toHaveText('3 items left');
 
-    // Add three todos
-    for (const title of ['Buy milk', 'Write tests', 'Review PR']) {
-      await newTodo.fill(title);
-      await newTodo.press('Enter');
-    }
+  // Completing an item lowers the counter.
+  await todoPage.complete('Buy milk');
+  await expect(todoPage.count).toHaveText('2 items left');
 
-    const items = page.getByTestId('todo-item');
-    await expect(items).toHaveCount(3);
-    await expect(page.getByTestId('todo-count')).toBeVisible();
+  // Active: exact URL and exactly the incomplete items, in order.
+  await todoPage.filter('Active');
+  await expect(page).toHaveURL(`${TODO_URL}#/active`);
+  await expect(todoPage.titles).toHaveText(['Write tests', 'Review PR']);
 
-    // Complete one todo
-    await items.filter({ hasText: 'Buy milk' }).getByRole('checkbox', { name: 'Toggle Todo' }).check();
+  // Completed: exact URL and only the completed item. Counter still counts active items.
+  await todoPage.filter('Completed');
+  await expect(page).toHaveURL(`${TODO_URL}#/completed`);
+  await expect(todoPage.titles).toHaveText(['Buy milk']);
+  await expect(todoPage.count).toHaveText('2 items left');
 
-    // Filter: Active
-    await page.getByRole('link', { name: 'Active' }).click();
-    await expect(page).toHaveURL(/#\/active$/);
-    await expect(items).toHaveCount(2);
-
-    // Filter: Completed
-    await page.getByRole('link', { name: 'Completed' }).click();
-    await expect(page).toHaveURL(/#\/completed$/);
-    await expect(items).toHaveCount(1);
-
-    // Filter: All
-    await page.getByRole('link', { name: 'All' }).click();
-    await expect(items).toHaveCount(3);
-  });
+  // All: everything is back. Completing one more switches the counter to singular.
+  await todoPage.filter('All');
+  await expect(page).toHaveURL(`${TODO_URL}#/`);
+  await expect(todoPage.titles).toHaveText(['Buy milk', 'Write tests', 'Review PR']);
+  await todoPage.complete('Write tests');
+  await expect(todoPage.count).toHaveText('1 item left');
 });

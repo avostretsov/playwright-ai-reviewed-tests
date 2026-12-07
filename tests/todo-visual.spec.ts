@@ -1,26 +1,20 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/todo';
 
-test('todo list visual snapshot', async ({ page }) => {
-  await page.goto('https://demo.playwright.dev/todomvc');
-  const newTodo = page.getByRole('textbox', { name: 'What needs to be done?' });
-
+test('todo list visual snapshot', async ({ todoPage, page }) => {
   // One item contains a timestamp, so its text changes on every run (dynamic content).
-  const items = ['Buy milk', 'Write tests', `Created at ${new Date().toISOString()}`];
-  for (const title of items) {
-    await newTodo.fill(title);
-    await newTodo.press('Enter');
-  }
-  await page
-    .getByTestId('todo-item')
-    .filter({ hasText: 'Buy milk' })
-    .getByRole('checkbox', { name: 'Toggle Todo' })
-    .check();
+  await todoPage.addTodos('Buy milk', 'Write tests', `Created at ${new Date().toISOString()}`);
+  await todoPage.complete('Buy milk');
 
-  await expect(page.getByTestId('todo-item')).toHaveCount(3);
+  // Assert state before the screenshot, so a failure says *what* is wrong, not just "pixels differ".
+  await expect(todoPage.items).toHaveCount(3);
+  await expect(todoPage.count).toHaveText('2 items left');
+
+  // Move the mouse off the list: a hovered row shows its × delete button and would make the image flaky.
+  await page.mouse.move(0, 0);
 
   // Mask the timestamped title so the snapshot is stable between runs.
-  const dynamicTitle = page.getByTestId('todo-title').filter({ hasText: 'Created at' });
-  await expect(page.locator('.todoapp')).toHaveScreenshot('todo-list.png', {
+  const dynamicTitle = todoPage.titles.filter({ hasText: 'Created at' });
+  await expect(page).toHaveScreenshot('todo-list.png', {
     mask: [dynamicTitle],
   });
 });
