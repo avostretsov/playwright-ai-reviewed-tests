@@ -9,3 +9,6 @@ node_modules/
 
 # Playwright MCP exploration output
 /.playwright-mcp/
+
+# Claude Code local settings
+.claude/settings.local.json
